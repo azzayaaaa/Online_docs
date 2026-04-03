@@ -1,5 +1,17 @@
-node_modules
-# Keep environment variables out of version control
+# Node dependencies
+node_modules/
+
+# Environment variables (Маш чухал!)
 .env
 
-/generated/prisma
+# Prisma (Хэрэв ашиглаж байгаа бол)
+/prisma/migrations/
+/generated/
+
+# Logs
+logs
+*.log
+npm-debug.log*
+
+# Testing
+coverage/
