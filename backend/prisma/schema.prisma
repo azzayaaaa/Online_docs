@@ -1,0 +1,84 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+
+  url      = env("DATABASE_URL") 
+}
+model User {
+  id           Int        @id @default(autoincrement())
+  email        String     @unique
+  password     String?    // <--- ЭНД АСУУЛТЫН ТЭМДЭГ (?) ЗААВАЛ НЭМ
+  username     String?    
+  avatar       String?    
+  
+  otp          String?    
+  otpExpires   DateTime?  
+  isVerified   Boolean    @default(false)
+
+  // Email verification for changes
+  emailVerificationCode   String?
+  emailVerificationExpires DateTime?
+  pendingEmail           String?
+
+  // Notification preferences
+  emailNotifications     Boolean @default(true)
+  pushNotifications      Boolean @default(true)
+
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  documents    Document[] @relation("UserDocuments")
+  folders      Folder[]   @relation("UserFolders")
+  shares       Share[]    @relation("UserShares")
+}
+
+model Document {
+  id        String   @id @default(cuid())
+  title     String   @default("Untitled")
+  content   String?  @db.LongText 
+  ownerId   Int
+  owner     User     @relation("UserDocuments", fields: [ownerId], references: [id], onDelete: Cascade)
+  
+  folderId  Int?
+
+  folder    Folder?  @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  
+  isPublic  Boolean  @default(false)
+  shareToken String? @unique @db.VarChar(255)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  versions  Version[]
+  shares    Share[]  @relation("DocumentShares")
+}
+
+model Version {
+  id         Int      @id @default(autoincrement())
+  documentId String
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  snapshot   Json
+  createdAt  DateTime @default(now())
+}
+
+model Share {
+  id         Int      @id @default(autoincrement())
+  documentId String
+  document   Document @relation("DocumentShares", fields: [documentId], references: [id], onDelete: Cascade)
+  userId     Int
+  user       User     @relation("UserShares", fields: [userId], references: [id], onDelete: Cascade)
+  permission String   @default("VIEW")
+
+  @@unique([documentId, userId])
+}
+model Folder {
+  id        Int        @id @default(autoincrement())
+  name      String
+  ownerId   Int
+  owner     User       @relation("UserFolders", fields: [ownerId], references: [id], onDelete: Cascade)
+  createdAt DateTime   @default(now())
+
+  documents Document[]
+}
